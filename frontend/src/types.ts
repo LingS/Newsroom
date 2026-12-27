@@ -40,4 +40,5 @@ export interface FactCheckReport { report_id: string; article_id: string; articl
 export interface SpecialCheckIssue { category: string; severity: string; description: string; suggestion?: string | null }
 export interface SpecialCheckReport { report_id: string; task_id: string; article_id: string; article_version: number; result: string; summary: string; issues: SpecialCheckIssue[]; checked_at: string }
 export interface KnowledgeDocument { document_id: string; filename: string; file_type: string; file_size: number; status: string; page_count?: number | null; chunk_count: number; error_message?: string | null; created_at: string }
+export interface KnowledgeDocumentDetail extends KnowledgeDocument { content: string; truncated: boolean }
 export interface KnowledgeSearchResult { document_id: string; filename: string; chunk_id: string; chunk_index: number; snippet: string; score: number; file_type: string; created_at: string }
