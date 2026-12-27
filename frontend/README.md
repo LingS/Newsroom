@@ -6,8 +6,8 @@ Vue 3 + Vite + TypeScript 前端，提供欢迎页、登录注册、任务记录
 
 ```powershell
 cd frontend
-npm install
-npm run dev
+npm.cmd install
+npm.cmd run dev
 ```
 
 默认访问 `http://localhost:5173`。后端应先在 `backend` 目录启动，前端通过 Vite 代理访问 `/api/news`。
@@ -15,7 +15,7 @@ npm run dev
 ## 构建
 
 ```powershell
-npm run build
+npm.cmd run build
 ```
 
 ## 主要路由
