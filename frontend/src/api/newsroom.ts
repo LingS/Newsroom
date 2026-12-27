@@ -1,5 +1,5 @@
 import { api } from './client'
-import type { ArticleVersion, ArticleVersionSummary, DeliveryPackage, ExecutionLogEntry, FactCheckReport, HealthInfo, KnowledgeDocument, KnowledgeSearchResult, Page, SpecialCheckReport, TaskCreateRequest, TaskDetail, TaskSummary } from '../types'
+import type { ArticleVersion, ArticleVersionSummary, DeliveryPackage, ExecutionLogEntry, FactCheckReport, HealthInfo, KnowledgeDocument, KnowledgeDocumentDetail, KnowledgeSearchResult, Page, SpecialCheckReport, TaskCreateRequest, TaskDetail, TaskSummary } from '../types'
 
 export const newsroomApi = {
   health: () => api.get<HealthInfo>('/health'),
@@ -28,6 +28,7 @@ export const newsroomApi = {
   factCheckReports: (taskId: string, version?: number) => api.get<FactCheckReport[]>(`/tasks/${taskId}/reports/fact-check${version ? `?version=${version}` : ''}`),
   specialCheckReports: (taskId: string, version?: number) => api.get<SpecialCheckReport[]>(`/tasks/${taskId}/reports/special-check${version ? `?version=${version}` : ''}`),
   listDocuments: () => api.get<KnowledgeDocument[]>('/knowledge/documents'),
+  getDocument: (documentId: string) => api.get<KnowledgeDocumentDetail>(`/knowledge/documents/${documentId}`),
   uploadDocument: (file: File) => api.upload<KnowledgeDocument>('/knowledge/documents', file),
   deleteDocument: (documentId: string) => api.delete<{ document_id: string; deleted: boolean }>(`/knowledge/documents/${documentId}`),
   searchDocuments: (query: string, topK = 5) => api.get<{ query: string; total: number; items: KnowledgeSearchResult[] }>(`/knowledge/search?q=${encodeURIComponent(query)}&top_k=${topK}`),
