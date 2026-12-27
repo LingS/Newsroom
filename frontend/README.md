@@ -28,4 +28,9 @@ npm run build
 - `/tasks/:taskId/article`：稿件工作台
 - `/materials`：资料库
 
-稿件工作台支持 Markdown、纯文本、Word 文档和 ZIP 打包导出。认证令牌只保存在当前页面内存中，服务端会话通过 HttpOnly Cookie 恢复。
+## 导出说明
+
+- 稿件工作台支持 Markdown（`.md`）、纯文本（`.txt`）、Word 文档（`.docx`）和稿件 ZIP 打包导出。
+- 任务详情页的“导出交付材料”使用独立的交付导出接口，导出服务端生成的交付材料包；它不等同于稿件工作台的稿件导出。
+
+认证令牌只保存在当前页面内存中，服务端会话通过 HttpOnly Cookie 恢复。
