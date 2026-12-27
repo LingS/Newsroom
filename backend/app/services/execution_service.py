@@ -15,7 +15,7 @@ from app.graph.state import NewsTaskState
 from app.graph.workflow import NewsroomWorkflow, state_from_values
 from app.schemas.article import ArticleRevision
 from app.schemas.domain import ArticleContent, DeliveryPackage, ErrorInfo, ExecutionLogEntry
-from app.schemas.enums import HumanDecision, TaskStatus, WorkflowStage
+from app.schemas.enums import AgentName, AgentStatus, HumanDecision, TaskStatus, WorkflowStage
 from app.services.task_service import TaskService
 from app.services.report_service import ReportStore
 
@@ -110,6 +110,17 @@ class ExecutionService:
             self._validate_retry_state(state)
 
             self._reset_for_retry(state)
+            state.execution_logs.append(
+                ExecutionLogEntry(
+                    log_id=generate_id("LOG"),
+                    task_id=task_id,
+                    agent_name=AgentName.SYSTEM,
+                    status=AgentStatus.COMPLETED,
+                    output_summary="任务重新执行，从选题规划开始",
+                    started_at=state.updated_at,
+                    finished_at=state.updated_at,
+                )
+            )
             await self._tasks.save_state(state)
             job_state = state.model_copy(deep=True)
             self._start_job(

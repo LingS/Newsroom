@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends, Query, Request, Response
 
-from app.api.auth import current_user
+from app.api.auth import current_user, task_retry_access
 from app.services.auth_service import Identity
 from app.api.deps import get_article_service, get_execution_service, get_task_service
 from app.api.response import article_attachment, ok
@@ -23,6 +23,9 @@ from app.services.execution_service import ExecutionService
 from app.services.task_service import TaskService
 
 router = APIRouter(prefix="/tasks", tags=["tasks"])
+retry_router = APIRouter(
+    prefix="/tasks", tags=["tasks"], dependencies=[Depends(task_retry_access)]
+)
 
 
 @router.post("", response_model=ApiResponse[TaskCreateResponse], status_code=201)
@@ -105,6 +108,26 @@ async def execute_task(
     service: ExecutionService = Depends(get_execution_service),
 ) -> ApiResponse[TaskDetail]:
     state = await service.execute(task_id)
+    return ok(request, TaskDetail.from_state(state))
+
+
+@retry_router.post(
+    "/{task_id}/retry",
+    response_model=ApiResponse[TaskDetail],
+    status_code=202,
+    responses={
+        401: {"description": "未登录或会话失效"},
+        404: {"description": "任务不存在或无权访问"},
+        409: {"description": "任务未失败、已暂停或正在执行"},
+    },
+)
+async def retry_task(
+    task_id: str,
+    request: Request,
+    service: ExecutionService = Depends(get_execution_service),
+) -> ApiResponse[TaskDetail]:
+    """从选题规划重新执行失败任务。"""
+    state = await service.retry(task_id)
     return ok(request, TaskDetail.from_state(state))
 
 
