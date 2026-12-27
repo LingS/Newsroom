@@ -155,7 +155,8 @@ def test_retry_same_process_restarts_from_chief_planning_not_resume():
         assert restarted.requirements == created.requirements
         assert restarted.article_id == old_article_id
         assert restarted.article_version == 2
-        assert [entry.log_id for entry in restarted.execution_logs] == old_log_ids
+        assert [entry.log_id for entry in restarted.execution_logs[:-1]] == old_log_ids
+        assert restarted.execution_logs[-1].agent_name == AgentName.SYSTEM
 
         finished = await wait_for_review_ready(service, tasks, created.task_id)
         events = await service.list_events(created.task_id)
@@ -178,11 +179,12 @@ def test_retry_same_process_restarts_from_chief_planning_not_resume():
     assert finished.delivery_package.article_version == 4
     assert finished.error is None
 
-    # Execution logs continue seamlessly: 4 from round 1 + 7 from round 2 = 11
-    assert len(events) == 11
+    # Four old logs, the retry marker, and seven logs from the new run.
+    assert len(events) == 12
     assert events[3].agent_name == AgentName.FACT_CHECKER
     assert events[3].status == AgentStatus.FAILED
     assert [e.agent_name for e in events[4:]] == [
+        AgentName.SYSTEM,
         AgentName.CHIEF_EDITOR,
         AgentName.REPORTER,
         AgentName.EDITOR,
@@ -191,7 +193,7 @@ def test_retry_same_process_restarts_from_chief_planning_not_resume():
         AgentName.CHIEF_EDITOR,
         AgentName.DELIVERY_PREPARER,
     ]
-    assert events[4].output_summary == "采编计划已生成"
+    assert events[5].output_summary == "采编计划已生成"
 
 
 def test_retry_resets_revision_round_and_interface_retry_counts():
@@ -296,9 +298,10 @@ def test_retry_after_restart_recovered_failed_task_succeeds_without_checkpoint(t
     finished, events = asyncio.run(scenario())
     assert finished.article_version == 2
     assert finished.delivery_package is not None
-    assert events[0].agent_name == AgentName.CHIEF_EDITOR
-    assert events[0].output_summary == "采编计划已生成"
-    assert len(events) == 7
+    assert events[0].agent_name == AgentName.SYSTEM
+    assert events[1].agent_name == AgentName.CHIEF_EDITOR
+    assert events[1].output_summary == "采编计划已生成"
+    assert len(events) == 8
 
 
 def test_retry_rejects_non_failed_paused_running_and_missing_tasks():
@@ -518,12 +521,13 @@ def test_retry_after_manual_edit_failure_preserves_history_and_event_seq_in_sqli
     assert v3.editor_name == "human"
     assert v3.title == manual_article.title
     assert v3.content == manual_article.content
-    # 7 (round 1) + 1 (manual v3 failed fact_check) + 7 (retry round) = 15 events with continuous seq
-    assert len(events) == 15
+    # Seven original events, one manual recheck failure, one marker, and seven new events.
+    assert len(events) == 16
     assert events[7].agent_name == AgentName.FACT_CHECKER
     assert events[7].status == AgentStatus.FAILED
-    assert events[8].agent_name == AgentName.CHIEF_EDITOR
-    assert events[8].output_summary == "采编计划已生成"
+    assert events[8].agent_name == AgentName.SYSTEM
+    assert events[9].agent_name == AgentName.CHIEF_EDITOR
+    assert events[9].output_summary == "采编计划已生成"
     assert {r.article_version for r in fc_all} == {2, 5}
     assert len(fc_v5) == 1
     assert fc_v5[0].report_id == finished.fact_check_report.report_id
@@ -628,8 +632,8 @@ def test_retry_same_process_after_mid_node_runtime_crash_restarts_from_planning(
     assert finished.editorial_plan.topic_analysis == RETRY_PLAN["topic_analysis"]
     assert finished.article_version == 2
     assert finished.delivery_package is not None
-    # 1 log from round 1 planning + 7 logs from full retry run = 8
-    assert len(events) == 8
-    assert events[1].agent_name == AgentName.CHIEF_EDITOR
-    assert events[1].output_summary == "采编计划已生成"
+    assert len(events) == 9
+    assert events[1].agent_name == AgentName.SYSTEM
+    assert events[2].agent_name == AgentName.CHIEF_EDITOR
+    assert events[2].output_summary == "采编计划已生成"
 

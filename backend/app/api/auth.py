@@ -21,6 +21,18 @@ async def current_user(
 
 
 async def task_access(request: Request, identity: Identity = Depends(current_user)) -> None:
+    await _check_task_access(request, identity, allow_admin_write=False)
+
+
+async def task_retry_access(
+    request: Request, identity: Identity = Depends(current_user)
+) -> None:
+    await _check_task_access(request, identity, allow_admin_write=True)
+
+
+async def _check_task_access(
+    request: Request, identity: Identity, *, allow_admin_write: bool
+) -> None:
     task_id = request.path_params.get("task_id")
     if task_id is None:
         return
@@ -29,7 +41,7 @@ async def task_access(request: Request, identity: Identity = Depends(current_use
         return
     if identity.user.role != "admin":
         raise NotFoundError()
-    if request.method != "GET":
+    if request.method != "GET" and not allow_admin_write:
         raise AppError(1003, "管理员仅可查看其他用户的任务", 403)
 
 

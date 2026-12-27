@@ -44,6 +44,7 @@ class HumanDecision(StrEnum):
 
 
 class AgentName(StrEnum):
+    SYSTEM = "system"
     CHIEF_EDITOR = "chief_editor"
     REPORTER = "reporter"
     EDITOR = "editor"
