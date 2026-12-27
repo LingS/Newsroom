@@ -1,12 +1,16 @@
 from functools import lru_cache
+from pathlib import Path
 
 from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+BACKEND_DIR = Path(__file__).resolve().parents[2]
+DEFAULT_DATABASE_URL = f"sqlite+aiosqlite:///{(BACKEND_DIR / 'newspaper.db').as_posix()}"
+
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
-        env_file=".env",
+        env_file=BACKEND_DIR / ".env",
         env_file_encoding="utf-8",
         extra="ignore",
     )
@@ -18,7 +22,7 @@ class Settings(BaseSettings):
     cors_origins: list[str] = ["http://localhost:5173"]
 
     jwt_secret: SecretStr | None = None
-    database_url: str = "sqlite+aiosqlite:///./newsroom.db"
+    database_url: str = DEFAULT_DATABASE_URL
     database_echo: bool = False
     llm_base_url: str = "https://api.openai.com/v1"
     llm_api_key: SecretStr | None = None

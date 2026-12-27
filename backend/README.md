@@ -8,7 +8,7 @@ FastAPI + LangGraph 后端服务。当前进度：**第 4 周（任务编排与�
 - 五个 Agent 的输入 / 输出契约（主编拆分为规划与审核两个节点）
 - 模型级不变量：核查报告绑定稿件版本、发布必须用户确认
 - FastAPI 骨架：统一响应、请求 ID、异常处理、CORS
-- 任务创建 / 列表 / 详情 / 取消，基于 SQLAlchemy 落库（默认 SQLite，可切 MySQL）
+- 任务创建 / 列表 / 详情 / 取消，基于 SQLAlchemy 落库（默认 `backend/newspaper.db`，可切 MySQL）
 - Reporter：检索词生成 → 搜索 → 来源去重编号 → 撰写初稿，支持退回补充资料
 - Editor：结构化编辑，版本号由代码递增，不采信模型返回的版本
 - Fact Checker：断言抽取 → 逐条检索 → 依据证据判定，证据由代码绑定、总体结果由代码计算
@@ -218,7 +218,7 @@ python -m pytest -q
 | `POST` | `/api/news/tasks/{task_id}/delivery/confirm` | 确认交付 |
 | `GET` | `/api/news/tasks/{task_id}/events` | 执行事件 |
 
-任务与执行事件通过 SQLAlchemy 落库，默认 SQLite（`backend/newsroom.db`），可用 `DATABASE_URL` 切换 MySQL。
+任务与执行事件通过 SQLAlchemy 落库，默认 SQLite（`backend/newspaper.db`），可用 `DATABASE_URL` 切换 MySQL。
 
 ## 设计文档
 

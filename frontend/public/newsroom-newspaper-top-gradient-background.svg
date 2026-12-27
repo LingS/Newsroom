@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="900" viewBox="0 0 1440 900">
+  <defs>
+    <linearGradient id="paperFade" x2="0" y2="1"><stop stop-color="#b9ac91"/><stop offset=".42" stop-color="#9b8e76"/><stop offset=".72" stop-color="#302e2b"/><stop offset="1" stop-color="#111214"/></linearGradient>
+    <linearGradient id="blackFade" x2="0" y2="1"><stop stop-color="#111214" stop-opacity=".08"/><stop offset=".5" stop-color="#111214" stop-opacity=".56"/><stop offset="1" stop-color="#111214" stop-opacity="1"/></linearGradient>
+    <filter id="paperNoise"><feTurbulence type="fractalNoise" baseFrequency=".026" numOctaves="4" seed="27" result="noise"/><feColorMatrix in="noise" type="saturate" values="0"/><feComponentTransfer><feFuncA type="table" tableValues="0 .2"/></feComponentTransfer><feBlend in="SourceGraphic" mode="multiply"/></filter>
+    <pattern id="printLines" width="185" height="56" patternUnits="userSpaceOnUse"><path d="M0 7h168M0 19h180M0 31h142M0 43h175M0 55h124" stroke="#29251f" stroke-width="3" opacity=".48"/></pattern>
+    <radialGradient id="centerGlow"><stop stop-color="#36383a" stop-opacity=".42"/><stop offset="1" stop-color="#111214" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect width="1440" height="900" fill="#111214"/>
+  <rect width="1440" height="410" fill="url(#paperFade)" filter="url(#paperNoise)"/>
+  <rect x="46" y="28" width="1348" height="360" fill="none" stroke="#29261f" stroke-width="2" opacity=".48"/>
+  <rect x="72" y="50" width="1296" height="300" fill="url(#printLines)" opacity=".58"/>
+  <text x="94" y="115" font-family="Georgia,serif" font-size="53" font-weight="700" fill="#28241e" opacity=".8">THE DAILY RECORD</text>
+  <text x="97" y="146" font-family="Arial,sans-serif" font-size="13" letter-spacing="4" fill="#39332a" opacity=".8">NEWS · RESEARCH · EVIDENCE · PUBLIC MEMORY</text>
+  <line x1="94" y1="170" x2="1346" y2="170" stroke="#302a22" stroke-width="3" opacity=".72"/>
+  <text x="98" y="247" font-family="Georgia,serif" font-size="55" font-weight="700" fill="#2d2821" opacity=".76">THE FUTURE OF REPORTING</text>
+  <text x="100" y="284" font-family="Arial,sans-serif" font-size="14" letter-spacing="3" fill="#41392e" opacity=".7">A NEW EDITION OF IDEAS, EVIDENCE AND VERIFIED STORIES</text>
+  <rect width="1440" height="470" fill="url(#blackFade)"/>
+  <ellipse cx="720" cy="405" rx="620" ry="240" fill="url(#centerGlow)"/>
+  <rect width="1440" height="900" fill="#08090a" opacity=".12"/>
+</svg>
