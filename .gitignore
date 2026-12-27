@@ -50,11 +50,5 @@ uploads/
 .DS_Store
 Thumbs.db
 
-# Local project reference materials (not part of the GitHub delivery)
-/docs/*.docx
-/docs/engineering/
-/preview/
-/*.png
-
 # LangGraph checkpoints (local)
 .checkpoints/
