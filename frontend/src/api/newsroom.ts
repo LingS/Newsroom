@@ -22,7 +22,7 @@ export const newsroomApi = {
   saveArticle: (taskId: string, payload: { base_version: number; title: string; content: string; change_summary: string }) => api.put<TaskDetail>(`/tasks/${taskId}/article`, payload),
   delivery: (taskId: string) => api.get<DeliveryPackage>(`/tasks/${taskId}/delivery`),
   confirmDelivery: (taskId: string, confirmed: boolean) => api.post<TaskDetail>(`/tasks/${taskId}/delivery/confirm`, { confirmed }),
-  exportArticle: (taskId: string, format: 'txt' | 'md') => api.get<Blob>(`/tasks/${taskId}/article/export?format=${format}`),
+  exportArticle: (taskId: string, format: 'txt' | 'md' | 'docx' | 'zip') => api.get<Blob>(`/tasks/${taskId}/article/export?format=${format}`),
   exportDelivery: (taskId: string) => api.get<Blob>(`/tasks/${taskId}/delivery/export`),
   downloadDelivery: (taskId: string) => api.download(`/tasks/${taskId}/delivery/export`),
   factCheckReports: (taskId: string, version?: number) => api.get<FactCheckReport[]>(`/tasks/${taskId}/reports/fact-check${version ? `?version=${version}` : ''}`),
