@@ -54,7 +54,7 @@ Newsroom/
 │   ├── 08-testing/             # 测试计划与验收
 │   └── 09-development-plan/    # 开发实施计划与迭代路线
 ├── backend/                    # FastAPI 后端（State / 契约 / 任务接口 / 三个 Agent 已实现）
-├── frontend/                   # 前端应用（待实现）
+├── frontend/                   # 前端应用（已实现）
 └── README.md
 ```
 
@@ -118,7 +118,7 @@ python -m pytest -q
 # http://127.0.0.1:8000/demo
 
 # frontend（待实现）
-cd frontend && npm install && npm run dev
+cd frontend && npm.cmd install && npm.cmd run dev
 ```
 
 后端默认使用 SQLite（`backend/newsroom.db`），可通过 `DATABASE_URL` 切换到 MySQL。详细说明见 [backend/README.md](backend/README.md)。
