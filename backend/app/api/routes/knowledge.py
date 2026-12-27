@@ -21,6 +21,13 @@ async def upload_document(request: Request, file: UploadFile = File(...), servic
 async def list_documents(request: Request, service: KnowledgeService = Depends(get_knowledge_service)):
     return ok(request, await service.list_documents())
 
+@router.get("/documents/{document_id}")
+async def get_document(document_id: str, request: Request, service: KnowledgeService = Depends(get_knowledge_service)):
+    document = await service.get_document(document_id)
+    if document is None:
+        raise HTTPException(status_code=404, detail="资料不存在")
+    return ok(request, document)
+
 @router.delete("/documents/{document_id}")
 async def delete_document(document_id: str, request: Request, service: KnowledgeService = Depends(get_knowledge_service)):
     if not await service.delete_document(document_id):

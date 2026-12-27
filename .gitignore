@@ -42,6 +42,7 @@ pnpm-debug.log*
 logs/
 storage/
 uploads/
+backend/data/
 
 # IDE / OS
 .idea/

@@ -1,4 +1,6 @@
 from io import BytesIO
+from pathlib import Path
+
 from docx import Document
 
 
@@ -40,7 +42,90 @@ def test_upload_docx(db_client):
         files={"file": ("source.docx", buffer.getvalue(), "application/vnd.openxmlformats-officedocument.wordprocessingml.document")},
     )
     assert response.status_code == 201, response.text
-    assert response.json()["data"]["file_type"] == "docx"
+    document = response.json()["data"]
+    assert document["file_type"] == "docx"
+    detail = db_client.get(f"/api/news/knowledge/documents/{document['document_id']}")
+    assert detail.status_code == 200
+    assert "DOCX 资料内容" in detail.json()["data"]["content"]
+
+
+def test_get_document_returns_full_content_without_chunk_overlap(db_client):
+    # 内容长于单个切片（800 字符），验证返回的是完整原文而不是重叠切片的拼接。
+    content = "事实核查需要依据来源，记者必须保留资料出处。\n" * 60
+    uploaded = db_client.post(
+        "/api/news/knowledge/documents",
+        files={"file": ("long.txt", content.encode("utf-8"), "text/plain")},
+    )
+    assert uploaded.status_code == 201, uploaded.text
+    document = uploaded.json()["data"]
+    assert document["chunk_count"] >= 2
+
+    detail = db_client.get(f"/api/news/knowledge/documents/{document['document_id']}")
+    assert detail.status_code == 200, detail.text
+    data = detail.json()["data"]
+    assert data["document_id"] == document["document_id"]
+    assert data["filename"] == "long.txt"
+    assert data["file_type"] == "txt"
+    assert data["status"] == "PROCESSED"
+    assert data["content"] == content
+    assert data["truncated"] is False
+
+
+def test_get_document_truncates_long_content(db_client, monkeypatch):
+    from app.services import knowledge_service
+
+    monkeypatch.setattr(knowledge_service, "DEFAULT_MAX_CONTENT_CHARS", 10)
+    content = "这是一段用于验证截断行为的资料正文。"
+    uploaded = db_client.post(
+        "/api/news/knowledge/documents",
+        files={"file": ("long.txt", content.encode("utf-8"), "text/plain")},
+    )
+    document = uploaded.json()["data"]
+    data = db_client.get(f"/api/news/knowledge/documents/{document['document_id']}").json()["data"]
+    assert data["content"] == content[:10]
+    assert data["truncated"] is True
+
+
+def test_get_document_falls_back_to_chunks_when_original_missing(db_client):
+    content = "原件丢失后应退回到已入库的切片内容。"
+    uploaded = db_client.post(
+        "/api/news/knowledge/documents",
+        files={"file": ("news.txt", content.encode("utf-8"), "text/plain")},
+    )
+    document = uploaded.json()["data"]
+    original = Path("data/knowledge") / f"{document['document_id']}.txt"
+    assert original.is_file()
+    original.unlink()
+
+    detail = db_client.get(f"/api/news/knowledge/documents/{document['document_id']}")
+    assert detail.status_code == 200, detail.text
+    assert "原件丢失后应退回到已入库的切片内容" in detail.json()["data"]["content"]
+
+
+def test_get_failed_document_has_empty_content(db_client):
+    failed = db_client.post(
+        "/api/news/knowledge/documents",
+        files={"file": ("broken.pdf", b"not a real pdf", "application/pdf")},
+    )
+    assert failed.status_code == 400
+    listed = db_client.get("/api/news/knowledge/documents").json()["data"]
+    detail = db_client.get(f"/api/news/knowledge/documents/{listed[0]['document_id']}")
+    assert detail.status_code == 200, detail.text
+    data = detail.json()["data"]
+    assert data["status"] == "FAILED"
+    assert data["content"] == ""
+    assert data["truncated"] is False
+    assert "PDF 解析失败" in data["error_message"]
+
+
+def test_get_document_not_found_and_requires_auth(db_client):
+    missing = db_client.get("/api/news/knowledge/documents/does-not-exist")
+    assert missing.status_code == 404
+    anonymous = db_client.get(
+        "/api/news/knowledge/documents/does-not-exist",
+        headers={"Authorization": "Bearer invalid"},
+    )
+    assert anonymous.status_code == 401
 
 
 def test_reject_unsupported_file(db_client):

@@ -16,6 +16,7 @@ logger = logging.getLogger(__name__)
 
 ALLOWED_EXTENSIONS = {".pdf", ".docx", ".txt"}
 DEFAULT_MAX_BYTES = 10 * 1024 * 1024
+DEFAULT_MAX_CONTENT_CHARS = 200_000
 
 class KnowledgeError(Exception):
     def __init__(self, message: str, status_code: int = 400):
@@ -185,6 +186,43 @@ class KnowledgeService:
         async with self.session_factory() as session:
             result = await session.scalars(select(KnowledgeDocument).order_by(KnowledgeDocument.created_at.desc()))
             return [self._document_dict(item) for item in result.all()]
+
+    async def _read_original(self, record: KnowledgeDocument, fallback_chunks: list[str]) -> str:
+        """优先从原件重新提取全文，避免拼接有重叠的切片导致内容重复。"""
+        candidates = [Path(record.storage_path), self.storage_dir / f"{record.document_id}.{record.file_type}"]
+        for path in candidates:
+            if not path.is_file():
+                continue
+            try:
+                text, _ = await self._extract(f".{record.file_type}", path.read_bytes())
+            except (KnowledgeError, OSError):
+                continue
+            if text.strip():
+                return text
+        # 原件缺失或无法重新解析时退回到已入库的切片。
+        return "\n\n".join(fallback_chunks)
+
+    async def get_document(self, document_id: str, max_chars: int | None = None) -> dict[str, Any] | None:
+        limit = DEFAULT_MAX_CONTENT_CHARS if max_chars is None else max_chars
+        if limit <= 0:
+            raise ValueError("max_chars 必须为正整数")
+        async with self.session_factory() as session:
+            record = await session.get(KnowledgeDocument, document_id)
+            if record is None:
+                return None
+            chunks = (await session.scalars(
+                select(KnowledgeChunk)
+                .where(KnowledgeChunk.document_id == document_id)
+                .order_by(KnowledgeChunk.chunk_index)
+            )).all()
+            data = self._document_dict(record)
+            status = record.status
+            chunks_text = [chunk.content for chunk in chunks]
+
+        content = await self._read_original(record, chunks_text) if status == "PROCESSED" else ""
+        data["content"] = content[:limit]
+        data["truncated"] = len(content) > limit
+        return data
 
     async def delete_document(self, document_id: str) -> bool:
         async with self.session_factory() as session:
