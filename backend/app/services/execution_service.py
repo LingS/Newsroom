@@ -94,6 +94,69 @@ class ExecutionService:
         )
         return state
 
+    async def retry(self, task_id: str) -> NewsTaskState:
+        state = await self._tasks.get_task(task_id)
+        if state.task_status == TaskStatus.FAILED and self.is_running(task_id):
+            await self.wait_for_job(task_id)
+            state = await self._tasks.get_task(task_id)
+        elif self.is_running(task_id):
+            raise BusyError("任务正在执行，请稍后重试")
+        self._validate_retry_state(state)
+
+        token = await self._acquire(task_id)
+        started = False
+        try:
+            state = await self._tasks.get_task(task_id)
+            self._validate_retry_state(state)
+
+            self._reset_for_retry(state)
+            await self._tasks.save_state(state)
+            job_state = state.model_copy(deep=True)
+            self._start_job(
+                job_state, token, lambda: self.workflow.stream(job_state)
+            )
+            started = True
+            return state
+        finally:
+            if not started:
+                await self._tasks.release_lock(task_id, token)
+
+    @staticmethod
+    def _validate_retry_state(state: NewsTaskState) -> None:
+        if state.paused:
+            raise ConflictError("任务已暂停，无法重新执行")
+        if state.task_status == TaskStatus.RUNNING:
+            raise BusyError("任务正在执行，请稍后重试")
+        if state.task_status != TaskStatus.FAILED:
+            raise ConflictError("任务当前状态不允许重新执行")
+
+    @staticmethod
+    def _reset_for_retry(state: NewsTaskState) -> None:
+        """Reset transient workflow artifacts while keeping task input, logs, and article version."""
+        state.editorial_plan = None
+        state.research_sources = []
+        state.research_summary = None
+        state.unverified_claims = []
+        state.draft_article = None
+        state.edited_article = None
+        state.editing_report = None
+        state.editor_source_issues = []
+        state.article_revision = None
+        state.fact_check_report = None
+        state.special_check_report = None
+        state.chief_decision = None
+        state.review_comments = None
+        state.revision_request = None
+        state.human_decision = None
+        state.delivery_package = None
+        state.revision_round = 0
+        state.interface_retry_counts = {}
+        state.error = None
+        state.paused = False
+        state.task_status = TaskStatus.RUNNING
+        state.current_stage = WorkflowStage.CHIEF_PLANNING
+        state.touch()
+
     async def pause(self, task_id: str) -> NewsTaskState:
         state = await self._tasks.get_task(task_id)
         if state.task_status not in {TaskStatus.CREATED, TaskStatus.RUNNING}:
